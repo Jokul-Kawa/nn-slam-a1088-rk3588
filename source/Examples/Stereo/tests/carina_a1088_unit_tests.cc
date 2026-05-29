@@ -4,10 +4,12 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 #include <opencv2/core/core.hpp>
 
 #include "../CarinaA1088/CarinaA1088Capture.h"
+#include "../CarinaA1088/CarinaSdkVioData.h"
 #include "../CarinaA1088/RuntimeOptions.h"
 #include "../CarinaA1088/StereoFrame.h"
 #include "../CarinaA1088/StereoRectifier.h"
@@ -168,6 +170,152 @@ void TestCaptureInitialStatsDoNotRequireHardware() {
     Check(stats.received == 0, "new capture should have zero received frames");
     Check(stats.consumed == 0, "new capture should have zero consumed frames");
     Check(stats.dropped == 0, "new capture should have zero dropped frames");
+
+    carina_a1088::SdkVioStats vio_stats = capture.vio_stats();
+    Check(vio_stats.pose.received == 0, "new capture should have zero SDK VIO poses");
+    Check(vio_stats.imu.received == 0, "new capture should have zero SDK IMU samples");
+
+    carina_a1088::SdkPoseSample pose;
+    carina_a1088::SdkImuSample imu;
+    Check(!capture.TryGetLatestPose(&pose), "new capture should not return an SDK VIO pose");
+    Check(!capture.TryGetLatestImu(&imu), "new capture should not return an SDK IMU sample");
+}
+
+void TestSdkPoseSampleCopiesPoseFields() {
+    float pose[32] = {0.0f};
+    pose[0] = 1.0f;
+    pose[5] = 1.0f;
+    pose[10] = 1.0f;
+    pose[15] = 1.0f;
+    pose[12] = 1.25f;
+    pose[13] = -2.5f;
+    pose[14] = 3.75f;
+    pose[16] = 0.1f;
+    pose[17] = 0.2f;
+    pose[18] = 0.3f;
+    pose[22] = 0.01f;
+    pose[23] = 0.02f;
+    pose[24] = 0.03f;
+    pose[25] = 0.04f;
+    pose[26] = 0.05f;
+    pose[27] = 0.06f;
+
+    carina_a1088::SdkPoseSample sample;
+    Check(carina_a1088::TryMakePoseSample(pose, 123.5, &sample), "valid pose should produce a sample");
+    Check(sample.timestamp == 123.5, "pose timestamp should be copied");
+    Check(sample.twb[12] == 1.25f, "pose tx should be copied");
+    Check(sample.twb[13] == -2.5f, "pose ty should be copied");
+    Check(sample.twb[14] == 3.75f, "pose tz should be copied");
+    Check(sample.velocity[0] == 0.1f && sample.velocity[1] == 0.2f && sample.velocity[2] == 0.3f,
+          "pose velocity should be copied");
+    Check(sample.gyro_bias[0] == 0.01f && sample.gyro_bias[1] == 0.02f && sample.gyro_bias[2] == 0.03f,
+          "pose gyro bias should be copied");
+    Check(sample.accel_bias[0] == 0.04f && sample.accel_bias[1] == 0.05f && sample.accel_bias[2] == 0.06f,
+          "pose accel bias should be copied");
+}
+
+void TestSdkPoseSampleWritesTumLine() {
+    float pose[32] = {0.0f};
+    pose[0] = 1.0f;
+    pose[5] = 1.0f;
+    pose[10] = 1.0f;
+    pose[15] = 1.0f;
+    pose[12] = 1.0f;
+    pose[13] = 2.0f;
+    pose[14] = 3.0f;
+
+    carina_a1088::SdkPoseSample sample;
+    Check(carina_a1088::TryMakePoseSample(pose, 7.25, &sample), "identity pose should produce a sample");
+
+    std::ostringstream out;
+    carina_a1088::WriteTumPoseLine(out, sample);
+    Check(out.str() == "7.250000000 1.000000000 2.000000000 3.000000000 0.000000000 0.000000000 0.000000000 1.000000000\n",
+          "identity pose should be written as a TUM trajectory line");
+}
+
+void TestSdkImuSampleCopiesAccelerationAndGyro() {
+    float imu[6] = {9.8f, -0.1f, 0.2f, 0.01f, 0.02f, -0.03f};
+
+    carina_a1088::SdkImuSample sample;
+    Check(carina_a1088::TryMakeImuSample(imu, 8.5, &sample), "valid IMU data should produce a sample");
+    Check(sample.timestamp == 8.5, "IMU timestamp should be copied");
+    Check(sample.acceleration[0] == 9.8f && sample.acceleration[1] == -0.1f && sample.acceleration[2] == 0.2f,
+          "IMU acceleration should be copied");
+    Check(sample.gyro[0] == 0.01f && sample.gyro[1] == 0.02f && sample.gyro[2] == -0.03f,
+          "IMU gyro should be copied");
+}
+
+void TestSdkVioBuffersTrackLatestValues() {
+    float pose[32] = {0.0f};
+    pose[0] = 1.0f;
+    pose[5] = 1.0f;
+    pose[10] = 1.0f;
+    pose[15] = 1.0f;
+    pose[12] = 4.0f;
+    float imu[6] = {1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f};
+
+    carina_a1088::SdkPoseBuffer pose_buffer;
+    carina_a1088::SdkImuBuffer imu_buffer;
+    Check(pose_buffer.Push(pose, 10.0), "pose buffer should accept a valid pose");
+    Check(imu_buffer.Push(imu, 11.0), "IMU buffer should accept a valid sample");
+
+    carina_a1088::SdkPoseSample pose_sample;
+    carina_a1088::SdkImuSample imu_sample;
+    Check(pose_buffer.TryGetLatest(&pose_sample), "pose buffer should return latest pose");
+    Check(imu_buffer.TryGetLatest(&imu_sample), "IMU buffer should return latest sample");
+    Check(pose_sample.twb[12] == 4.0f, "pose buffer should preserve latest pose data");
+    Check(imu_sample.gyro[2] == 6.0f, "IMU buffer should preserve latest gyro data");
+
+    carina_a1088::SdkVioStats stats;
+    stats.pose = pose_buffer.stats();
+    stats.imu = imu_buffer.stats();
+    Check(stats.pose.received == 1 && stats.pose.consumed == 1, "pose stats should count received and consumed");
+    Check(stats.imu.received == 1 && stats.imu.consumed == 1, "IMU stats should count received and consumed");
+}
+
+void TestSdkPoseBufferDrainsSamplesInOrder() {
+    float pose_a[32] = {0.0f};
+    pose_a[0] = 1.0f;
+    pose_a[5] = 1.0f;
+    pose_a[10] = 1.0f;
+    pose_a[15] = 1.0f;
+    pose_a[12] = 1.0f;
+
+    float pose_b[32] = {0.0f};
+    pose_b[0] = 1.0f;
+    pose_b[5] = 1.0f;
+    pose_b[10] = 1.0f;
+    pose_b[15] = 1.0f;
+    pose_b[12] = 2.0f;
+
+    carina_a1088::SdkPoseBuffer buffer;
+    Check(buffer.Push(pose_a, 1.0), "first pose should be accepted");
+    Check(buffer.Push(pose_b, 2.0), "second pose should be accepted");
+
+    std::vector<carina_a1088::SdkPoseSample> samples;
+    Check(buffer.DrainTo(&samples) == 2, "pose buffer should drain both pending samples");
+    Check(samples.size() == 2, "pose drain should append two samples");
+    Check(samples[0].timestamp == 1.0 && samples[0].twb[12] == 1.0f, "first drained pose should be first pushed pose");
+    Check(samples[1].timestamp == 2.0 && samples[1].twb[12] == 2.0f, "second drained pose should be second pushed pose");
+    Check(buffer.stats().consumed == 2, "pose drain should count both samples as consumed");
+    Check(buffer.stats().dropped == 0, "pose drain should not drop queued samples");
+}
+
+void TestSdkImuBufferDrainsSamplesInOrder() {
+    float imu_a[6] = {1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f};
+    float imu_b[6] = {7.0f, 8.0f, 9.0f, 10.0f, 11.0f, 12.0f};
+
+    carina_a1088::SdkImuBuffer buffer;
+    Check(buffer.Push(imu_a, 1.0), "first IMU sample should be accepted");
+    Check(buffer.Push(imu_b, 2.0), "second IMU sample should be accepted");
+
+    std::vector<carina_a1088::SdkImuSample> samples;
+    Check(buffer.DrainTo(&samples) == 2, "IMU buffer should drain both pending samples");
+    Check(samples.size() == 2, "IMU drain should append two samples");
+    Check(samples[0].timestamp == 1.0 && samples[0].gyro[2] == 6.0f, "first drained IMU sample should be first pushed sample");
+    Check(samples[1].timestamp == 2.0 && samples[1].gyro[2] == 12.0f, "second drained IMU sample should be second pushed sample");
+    Check(buffer.stats().consumed == 2, "IMU drain should count both samples as consumed");
+    Check(buffer.stats().dropped == 0, "IMU drain should not drop queued samples");
 }
 
 std::vector<char*> MakeArgv(std::vector<std::string>* args) {
@@ -258,6 +406,12 @@ int main() {
         TestRectifierRawApproxCopiesFrames();
         TestRectifierOpenCvIdentityKeepsPixels();
         TestCaptureInitialStatsDoNotRequireHardware();
+        TestSdkPoseSampleCopiesPoseFields();
+        TestSdkPoseSampleWritesTumLine();
+        TestSdkImuSampleCopiesAccelerationAndGyro();
+        TestSdkVioBuffersTrackLatestValues();
+        TestSdkPoseBufferDrainsSamplesInOrder();
+        TestSdkImuBufferDrainsSamplesInOrder();
         TestRuntimeOptionsDefaults();
         TestRuntimeOptionsDisablePreview();
         TestRuntimeOptionsPreviewEvery();

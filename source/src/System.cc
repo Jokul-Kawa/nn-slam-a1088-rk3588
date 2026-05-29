@@ -268,6 +268,12 @@ cv::Mat System::TrackMonocular(const cv::Mat &im, const double &timestamp)
     return Tcw;
 }
 
+void System::SetViewerCameraPose(const cv::Mat &Tcw)
+{
+    if(mpMapDrawer)
+        mpMapDrawer->SetCurrentCameraPose(Tcw);
+}
+
 void System::ActivateLocalizationMode()
 {
     unique_lock<mutex> lock(mMutexMode);

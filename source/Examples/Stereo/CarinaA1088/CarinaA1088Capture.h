@@ -5,8 +5,10 @@
 #include <iosfwd>
 #include <mutex>
 #include <string>
+#include <vector>
 
 #include "StereoFrame.h"
+#include "CarinaSdkVioData.h"
 
 struct carina_points;
 
@@ -21,6 +23,11 @@ public:
     void Stop();
     bool WaitForFrame(StereoFrame* frame, std::chrono::milliseconds timeout);
     FrameStats stats() const;
+    bool TryGetLatestPose(SdkPoseSample* pose);
+    bool TryGetLatestImu(SdkImuSample* imu);
+    size_t DrainPoseSamples(std::vector<SdkPoseSample>* poses);
+    size_t DrainImuSamples(std::vector<SdkImuSample>* imus);
+    SdkVioStats vio_stats() const;
     void PrintDeviceInfo(std::ostream& os) const;
 
 private:
@@ -38,10 +45,14 @@ private:
     static void SetActiveInstance(CarinaA1088Capture* instance);
 
     void OnCamera(char* img0, char* img1, double timestamp, int width, int height);
+    void OnPose(float* pose, double timestamp);
+    void OnImu(float* imu, double timestamp);
 
     std::string custom_config_path_;
     std::string database_path_;
     StereoFrameBuffer buffer_;
+    SdkPoseBuffer pose_buffer_;
+    SdkImuBuffer imu_buffer_;
     bool started_ = false;
 
     static std::mutex active_mutex_;

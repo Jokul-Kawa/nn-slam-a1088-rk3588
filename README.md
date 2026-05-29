@@ -97,10 +97,29 @@ Pure branch summary:
 PURE_BRANCH_SUMMARY.md
 ```
 
-Current Chinese status summary:
+Project terms, concepts, formulas, and principles:
 
 ```text
-docs/carina-a1088-current-status.md
+PROJECT_TERMS_AND_PRINCIPLES.md
+```
+
+Current full progress report, implementation chains, known limits, and next
+steps:
+
+```text
+CURRENT_PROJECT_REPORT.md
+```
+
+Latest A1088 VIO-Map Live Demo documentation:
+
+```text
+A1088_VIO_MAP_LIVE_DEMO.md
+```
+
+Chinese A1088 demo documentation:
+
+```text
+docs/carina-a1088-demo.md
 ```
 
 The Yaoyu / Mesiontech Carina SDK has been moved into this workspace:
@@ -135,6 +154,53 @@ timeout --signal=INT 30s ./scripts/run_carina_a1088_orbslam2.sh --no-viewer --no
 The launch script checks for the A1088 USB device `0906:5678`, loads SDK
 libraries from `third_party/Carina/carina_SDK_2.5.13/Ubuntu20.04/x86_64/lib`,
 and writes runtime output under `results/carina_a1088_live/`.
+
+The A1088 demo runs ORB-SLAM2 stereo SLAM from the live A1088 stereo stream
+and exports Carina SDK VIO pose in parallel.
+
+The live demo now writes two trajectory files:
+
+```text
+results/carina_a1088_live/CameraTrajectory.txt
+results/carina_a1088_live/CarinaSdkVioTrajectory.txt
+```
+
+`CameraTrajectory.txt` is produced by ORB-SLAM2 `TrackStereo()`.
+`CarinaSdkVioTrajectory.txt` is exported from the Carina SDK VIO pose callback
+in TUM timestamp/translation/quaternion format. The SDK VIO pose is not fed
+back into ORB-SLAM2, so this architecture is parallel comparison, not
+an ORB-SLAM2 visual-inertial backend.
+
+Detailed Chinese chain descriptions for both the upstream GitHub demos and the
+current A1088 demo are documented in:
+
+```text
+PURE_BRANCH_SUMMARY.md
+docs/carina-a1088-demo.md
+```
+
+For the latest A1088 VIO-Map Live Demo, use the dedicated user-facing command.
+It still runs ORB-SLAM2 stereo tracking so the map viewer can show ORB-SLAM2
+map points, keyframes, and the normal current-frame tracking overlay, but the
+displayed current camera pose and main `CameraTrajectory.txt` come from the
+Carina SDK VIO pose after an initial alignment to the ORB-SLAM2 map frame:
+
+```bash
+./scripts/run_a1088_vio_map_live.sh --no-preview
+```
+
+A1088 VIO-Map Live Demo output:
+
+```text
+results/a1088_vio_map_live/CameraTrajectory.txt
+results/a1088_vio_map_live/OrbSlam2CameraTrajectory.txt
+results/a1088_vio_map_live/run.log
+```
+
+This is the current recommended demo for replacing the original demo's main
+trajectory with A1088 SDK VIO while retaining the ORB-SLAM2-style map and
+current-frame visualization. It is not a true visual-inertial ORB-SLAM2
+backend; SDK VIO is not fused into the ORB-SLAM2 optimizer.
 
 ## Functional Test
 

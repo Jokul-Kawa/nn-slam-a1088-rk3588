@@ -111,6 +111,29 @@ FrameStats CarinaA1088Capture::stats() const {
     return buffer_.stats();
 }
 
+bool CarinaA1088Capture::TryGetLatestPose(SdkPoseSample* pose) {
+    return pose_buffer_.TryGetLatest(pose);
+}
+
+bool CarinaA1088Capture::TryGetLatestImu(SdkImuSample* imu) {
+    return imu_buffer_.TryGetLatest(imu);
+}
+
+size_t CarinaA1088Capture::DrainPoseSamples(std::vector<SdkPoseSample>* poses) {
+    return pose_buffer_.DrainTo(poses);
+}
+
+size_t CarinaA1088Capture::DrainImuSamples(std::vector<SdkImuSample>* imus) {
+    return imu_buffer_.DrainTo(imus);
+}
+
+SdkVioStats CarinaA1088Capture::vio_stats() const {
+    SdkVioStats stats;
+    stats.pose = pose_buffer_.stats();
+    stats.imu = imu_buffer_.stats();
+    return stats;
+}
+
 void CarinaA1088Capture::PrintDeviceInfo(std::ostream& os) const {
     char* sn_raw = carina_a1088_get_sn();
     const std::string sn = sn_raw != nullptr ? sn_raw : "<null>";
@@ -128,11 +151,21 @@ void CarinaA1088Capture::PrintDeviceInfo(std::ostream& os) const {
     os << "cam_param:" << std::endl << camera_parameters << std::endl;
 }
 
-void CarinaA1088Capture::PoseCallback(float*, double, void*) {}
+void CarinaA1088Capture::PoseCallback(float* pose, double timestamp, void*) {
+    CarinaA1088Capture* instance = ActiveInstance();
+    if (instance != nullptr) {
+        instance->OnPose(pose, timestamp);
+    }
+}
 
 void CarinaA1088Capture::VsyncCallback(double, void*) {}
 
-void CarinaA1088Capture::ImuCallback(float*, double, void*) {}
+void CarinaA1088Capture::ImuCallback(float* imu, double timestamp, void*) {
+    CarinaA1088Capture* instance = ActiveInstance();
+    if (instance != nullptr) {
+        instance->OnImu(imu, timestamp);
+    }
+}
 
 void CarinaA1088Capture::CameraCallback(char* img0, char* img1, char*, char*,
                                         double timestamp, int width, int height, void*) {
@@ -188,6 +221,14 @@ void CarinaA1088Capture::OnCamera(char* img0, char* img1, double timestamp, int 
     cv::Mat left(height, width, CV_8UC1, reinterpret_cast<unsigned char*>(img0));
     cv::Mat right(height, width, CV_8UC1, reinterpret_cast<unsigned char*>(img1));
     buffer_.Push(left, right, timestamp);
+}
+
+void CarinaA1088Capture::OnPose(float* pose, double timestamp) {
+    pose_buffer_.Push(pose, timestamp);
+}
+
+void CarinaA1088Capture::OnImu(float* imu, double timestamp) {
+    imu_buffer_.Push(imu, timestamp);
 }
 
 }  // namespace carina_a1088

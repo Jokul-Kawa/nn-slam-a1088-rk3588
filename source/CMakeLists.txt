@@ -149,6 +149,19 @@ ${CMAKE_THREAD_LIBS_INIT}
 set_target_properties(carina_a1088_unit_tests PROPERTIES
 LINK_FLAGS "-Wl,--allow-shlib-undefined")
 
+add_executable(a1088_vio_map_live
+Examples/Stereo/a1088_vio_map_live.cc
+Examples/Stereo/CarinaA1088/RuntimeOptions.cc
+Examples/Stereo/CarinaA1088/StereoRectifier.cc
+Examples/Stereo/CarinaA1088/CarinaA1088Capture.cc)
+target_link_libraries(a1088_vio_map_live
+${PROJECT_NAME}
+${CARINA_A1088_LIBRARIES}
+${CMAKE_THREAD_LIBS_INIT}
+)
+set_target_properties(a1088_vio_map_live PROPERTIES
+LINK_FLAGS "-Wl,--allow-shlib-undefined")
+
 
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR}/Examples/Monocular)
 

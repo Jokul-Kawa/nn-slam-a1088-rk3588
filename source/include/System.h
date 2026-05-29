@@ -122,6 +122,10 @@ public:
     std::vector<MapPoint*> GetTrackedMapPoints();
     std::vector<cv::KeyPoint> GetTrackedKeyPointsUn();
 
+    // Override only the pose drawn by the map viewer. This does not feed the
+    // pose into Tracking, LocalMapping, LoopClosing, or trajectory saving.
+    void SetViewerCameraPose(const cv::Mat &Tcw);
+
 private:
 
     // Input sensor

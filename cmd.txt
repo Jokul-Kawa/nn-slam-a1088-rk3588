@@ -4,14 +4,48 @@
 2. pure分支总结
 PURE_BRANCH_SUMMARY.md
 
-3. A1088当前进度文档
-docs/carina-a1088-current-status.md
+3. A1088最新demo文档
+docs/carina-a1088-demo.md
 
-4. Carina SDK项目内路径
+4. 当前完整项目进度报告
+CURRENT_PROJECT_REPORT.md
+
+5. A1088 VIO-Map Live Demo最新详细说明
+A1088_VIO_MAP_LIVE_DEMO.md
+
+6. 名词、概念、公式和原理说明
+PROJECT_TERMS_AND_PRINCIPLES.md
+
+7. Carina SDK项目内路径
 /home/linux-2004/ORB-SLAM2/third_party/Carina/carina_SDK_2.5.13
 /home/linux-2004/ORB-SLAM2/third_party/Carina/carina_SDK_2.5.13/Ubuntu20.04/x86_64
 
-5. 替换A1088的vio的demo
+8. A1088稳定实时demo：ORB-SLAM2 stereo SLAM + Carina SDK VIO并行轨迹
 ./scripts/run_carina_a1088_orbslam2.sh --preview-every 3
 ./scripts/run_carina_a1088_orbslam2.sh --no-preview
 ./scripts/run_carina_a1088_orbslam2.sh --no-viewer --no-preview
+
+9. A1088稳定实时demo输出轨迹
+results/carina_a1088_live/CameraTrajectory.txt
+results/carina_a1088_live/CarinaSdkVioTrajectory.txt
+
+10. github官方demo和当前A1088 demo区别
+官方demo：离线数据集 -> ORB-SLAM2 -> CameraTrajectory.txt / KeyFrameTrajectory.txt
+A1088 demo：实时模组 -> ORB-SLAM2 -> CameraTrajectory.txt，同时 Carina SDK VIO -> CarinaSdkVioTrajectory.txt
+
+11. 当前状态本地快照
+/home/linux-2004/ORB-SLAM2-backups/pure-orb-slam2-a1088-20260529-160007
+
+12. A1088 VIO-Map Live Demo：ORB-SLAM2负责点云和Current Frame，SDK VIO负责主轨迹和Viewer相机位姿
+./scripts/run_a1088_vio_map_live.sh --no-preview
+./scripts/run_a1088_vio_map_live.sh --no-viewer --no-preview
+输出：
+results/a1088_vio_map_live/CameraTrajectory.txt
+results/a1088_vio_map_live/OrbSlam2CameraTrajectory.txt
+
+13. A1088 VIO-Map Live Demo预检，不打开窗口
+CARINA_CHECK_ONLY=1 ./scripts/run_a1088_vio_map_live.sh --no-viewer --no-preview
+
+14. 脚本语法检查
+bash -n scripts/run_carina_a1088_orbslam2.sh
+bash -n scripts/run_a1088_vio_map_live.sh

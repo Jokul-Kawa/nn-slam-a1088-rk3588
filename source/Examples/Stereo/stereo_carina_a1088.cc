@@ -2,13 +2,16 @@
 
 #include <atomic>
 #include <chrono>
+#include <fstream>
 #include <iostream>
 #include <string>
+#include <vector>
 
 #include <opencv2/highgui/highgui.hpp>
 
 #include "System.h"
 #include "CarinaA1088/CarinaA1088Capture.h"
+#include "CarinaA1088/CarinaSdkVioData.h"
 #include "CarinaA1088/RuntimeOptions.h"
 #include "CarinaA1088/StereoRectifier.h"
 
@@ -41,7 +44,8 @@ struct ProfileWindow {
 };
 
 void PrintProfile(const ProfileWindow& profile, const carina_a1088::FrameStats& stats,
-                  uint64_t processed, bool preview_enabled) {
+                  const carina_a1088::SdkVioStats& vio_stats, uint64_t processed,
+                  uint64_t sdk_vio_poses_written, bool preview_enabled) {
     const double window_sec =
         std::chrono::duration<double>(std::chrono::steady_clock::now() - profile.started_at).count();
     const double fps = window_sec > 0.0 ? static_cast<double>(profile.frames) / window_sec : 0.0;
@@ -55,7 +59,12 @@ void PrintProfile(const ProfileWindow& profile, const carina_a1088::FrameStats& 
               << " track_ms=" << profile.track_ms / frames
               << " preview_ms=" << profile.preview_ms / frames
               << " preview=" << (preview_enabled ? "on" : "off")
-              << " last_timestamp=" << stats.last_timestamp << std::endl;
+              << " last_timestamp=" << stats.last_timestamp
+              << " sdk_vio_poses_received=" << vio_stats.pose.received
+              << " sdk_vio_poses_written=" << sdk_vio_poses_written
+              << " sdk_imu_received=" << vio_stats.imu.received
+              << " sdk_last_pose_timestamp=" << vio_stats.pose.last_timestamp
+              << " sdk_last_imu_timestamp=" << vio_stats.imu.last_timestamp << std::endl;
 }
 
 }  // namespace
@@ -90,9 +99,18 @@ int main(int argc, char** argv) {
     }
 
     capture.PrintDeviceInfo(std::cout);
+    std::ofstream sdk_vio_trajectory("CarinaSdkVioTrajectory.txt", std::ios::out | std::ios::trunc);
+    if (!sdk_vio_trajectory.is_open()) {
+        std::cerr << "ERROR: could not open CarinaSdkVioTrajectory.txt for writing." << std::endl;
+        capture.Stop();
+        slam.Shutdown();
+        return 1;
+    }
+
     std::cout << "Start live ORB-SLAM2 stereo tracking. viewer=" << (options.use_viewer ? "on" : "off")
               << " preview=" << (options.show_preview ? "on" : "off")
               << " preview_every=" << options.preview_every << std::endl;
+    std::cout << "SDK VIO pose export enabled: CarinaSdkVioTrajectory.txt" << std::endl;
     if (options.show_preview) {
         std::cout << "Press q in the preview window or Ctrl-C to exit." << std::endl;
     } else {
@@ -100,6 +118,7 @@ int main(int argc, char** argv) {
     }
 
     uint64_t processed = 0;
+    uint64_t sdk_vio_poses_written = 0;
     uint64_t rectifier_failures = 0;
     ProfileWindow profile;
 
@@ -144,21 +163,39 @@ int main(int argc, char** argv) {
             }
         }
 
+        std::vector<carina_a1088::SdkPoseSample> sdk_poses;
+        capture.DrainPoseSamples(&sdk_poses);
+        for (size_t i = 0; i < sdk_poses.size(); ++i) {
+            carina_a1088::WriteTumPoseLine(sdk_vio_trajectory, sdk_poses[i]);
+            ++sdk_vio_poses_written;
+        }
+
+        std::vector<carina_a1088::SdkImuSample> sdk_imus;
+        capture.DrainImuSamples(&sdk_imus);
+
         if (processed % 30 == 0) {
             carina_a1088::FrameStats stats = capture.stats();
-            PrintProfile(profile, stats, processed, options.show_preview);
+            carina_a1088::SdkVioStats vio_stats = capture.vio_stats();
+            PrintProfile(profile, stats, vio_stats, processed, sdk_vio_poses_written, options.show_preview);
             profile.Reset();
         }
     }
 
     capture.Stop();
+    sdk_vio_trajectory.flush();
+    sdk_vio_trajectory.close();
     slam.Shutdown();
     slam.SaveTrajectoryTUM("CameraTrajectory.txt");
 
     carina_a1088::FrameStats stats = capture.stats();
+    carina_a1088::SdkVioStats vio_stats = capture.vio_stats();
     std::cout << "Finished live run. frames_received=" << stats.received
               << " frames_processed=" << processed
               << " frames_dropped=" << stats.dropped
-              << " trajectory=CameraTrajectory.txt" << std::endl;
+              << " sdk_vio_poses_received=" << vio_stats.pose.received
+              << " sdk_vio_poses_written=" << sdk_vio_poses_written
+              << " sdk_imu_received=" << vio_stats.imu.received
+              << " trajectory=CameraTrajectory.txt"
+              << " sdk_vio_trajectory=CarinaSdkVioTrajectory.txt" << std::endl;
     return 0;
 }
