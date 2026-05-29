@@ -1,0 +1,17 @@
+1. demo自带的TUM数据测试
+./scripts/test_tum_rgbd.sh datasets/rgbd_dataset_freiburg1_xyz
+
+2. pure分支总结
+PURE_BRANCH_SUMMARY.md
+
+3. A1088当前进度文档
+docs/carina-a1088-current-status.md
+
+4. Carina SDK项目内路径
+/home/linux-2004/ORB-SLAM2/third_party/Carina/carina_SDK_2.5.13
+/home/linux-2004/ORB-SLAM2/third_party/Carina/carina_SDK_2.5.13/Ubuntu20.04/x86_64
+
+5. 替换A1088的vio的demo
+./scripts/run_carina_a1088_orbslam2.sh --preview-every 3
+./scripts/run_carina_a1088_orbslam2.sh --no-preview
+./scripts/run_carina_a1088_orbslam2.sh --no-viewer --no-preview
