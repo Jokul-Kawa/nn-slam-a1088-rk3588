@@ -72,6 +72,15 @@ class A1088LiveStage3ViewerTests(unittest.TestCase):
         np.testing.assert_array_equal(lines[0], [0, 1])
         np.testing.assert_allclose(colors, np.tile(viewer.TRAJECTORY_COLOR.reshape(1, 3), (4, 1)))
 
+    def test_heading_arrow_is_bright_yellow_and_thicker_than_path(self) -> None:
+        viewer = load_stage3_viewer_module()
+
+        np.testing.assert_allclose(viewer.HEADING_ARROW_COLOR, [1.0, 0.88, 0.02], atol=1e-9)
+        np.testing.assert_allclose(viewer.HEADING_ARROW_HIGHLIGHT_COLOR, [1.0, 1.0, 0.35], atol=1e-9)
+        self.assertGreater(np.linalg.norm(viewer.HEADING_ARROW_COLOR - viewer.TRAJECTORY_COLOR), 0.9)
+        self.assertGreater(viewer.HEADING_ARROW_SHAFT_RADIUS, viewer.TRAJECTORY_TUBE_RADIUS)
+        self.assertGreater(viewer.HEADING_ARROW_TIP_RADIUS, viewer.HEADING_ARROW_SHAFT_RADIUS * 2.0)
+
     def test_map_pose_forward_direction_uses_camera_z_axis(self) -> None:
         viewer = load_stage3_viewer_module()
         pose = np.eye(4, dtype=np.float64)

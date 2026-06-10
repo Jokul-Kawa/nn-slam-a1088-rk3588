@@ -37,9 +37,11 @@ USBRESET_DEVICE = "0906:5678"
 TRAJECTORY_COLOR = np.asarray([0.12, 1.0, 1.0], dtype=np.float64)
 TRAJECTORY_HIGHLIGHT_COLOR = np.asarray([0.85, 1.0, 1.0], dtype=np.float64)
 TRAJECTORY_TUBE_RADIUS = 0.055
+HEADING_ARROW_COLOR = np.asarray([1.0, 0.88, 0.02], dtype=np.float64)
+HEADING_ARROW_HIGHLIGHT_COLOR = np.asarray([1.0, 1.0, 0.35], dtype=np.float64)
 HEADING_ARROW_LENGTH = 0.72
-HEADING_ARROW_SHAFT_RADIUS = TRAJECTORY_TUBE_RADIUS
-HEADING_ARROW_TIP_RADIUS = 0.16
+HEADING_ARROW_SHAFT_RADIUS = 0.08
+HEADING_ARROW_TIP_RADIUS = 0.19
 TRAJECTORY_TUBE_RESOLUTION = 24
 HEADING_ARROW_RESOLUTION = 48
 DEFAULT_VIEWER_FORWARD_AXIS = "camera-z"
@@ -570,7 +572,7 @@ class Open3DViewer:
         vertices = np.asarray(mesh.vertices)
         span = max(1e-9, z_max - z_min)
         weights = ((vertices[:, 2] - z_min) / span).reshape(-1, 1)
-        colors = TRAJECTORY_COLOR.reshape(1, 3) * (1.0 - weights) + TRAJECTORY_HIGHLIGHT_COLOR.reshape(1, 3) * weights
+        colors = HEADING_ARROW_COLOR.reshape(1, 3) * (1.0 - weights) + HEADING_ARROW_HIGHLIGHT_COLOR.reshape(1, 3) * weights
         mesh.vertex_colors = self.o3d.utility.Vector3dVector(colors)
 
     def close(self) -> None:
