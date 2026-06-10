@@ -1,0 +1,57 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Build products
+build/
+dist/
+*.egg-info/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+Makefile
+
+# Runtime outputs
+output/
+colmap-linux/output/
+logs/
+*.log
+
+# Large datasets and reconstruction artifacts
+*.ply
+*.db
+*.sqlite
+*.sqlite3
+*.bin
+*.jpg
+*.jpeg
+*.png
+*.pgm
+*.mp4
+*.avi
+*.bag
+colmap-linux/data/**/images*/
+colmap-linux/data/**/colmap/
+colmap-linux/data/**/sparse/
+colmap-linux/data/**/dense/
+colmap-linux/data/**/stereo/
+colmap-linux/data/**/undistorted/
+colmap-linux/data/**/metadata/
+colmap-linux/data/**/features/
+
+# Vendor SDKs and local external projects
+carina_SDK_*/
+colmap-x64-windows-cuda/
+south-building/
+
+# Local environment
+.env
+.venv/
+venv/
+conda-meta/

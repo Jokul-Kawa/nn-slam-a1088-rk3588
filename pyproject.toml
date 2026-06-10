@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "a1088-room-mapping"
+version = "0.1.0"
+requires-python = ">=3.8"
+dependencies = [
+  "numpy>=1.18",
+  "PyYAML>=6.0",
+  "Pillow>=8.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+tags = ["pupil-apriltags>=1.0.4"]
+
+[project.scripts]
+a1088-room-mapping = "a1088_room_mapping.cli:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,12 @@
+dataset_id: room_full_180s_20260603_165000_stage2_stereo
+source_dataset: room_full_180s_20260603_165000
+complete: true
+pair_count: 178
+frame_count: 356
+outputs:
+  undistorted_images: images_undistorted
+  rectified_images: images_rectified
+  calibration: calibration/undistorted_pinhole.yaml
+  stereo_pairs: metadata/stereo_pairs.csv
+  colmap_left_list: colmap/left_images.txt
+  colmap_right_list: colmap/right_images.txt

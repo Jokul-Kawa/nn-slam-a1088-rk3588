@@ -1,0 +1,6 @@
+complete: true
+dataset_id: room_full_180s_20260603_165000
+primary_left_stream: img0
+sdk_path: carina_SDK_2.5.13/Ubuntu20.04/x86_64
+tag_family: tag36h11
+tag_outer_black_edge_m: 0.45
